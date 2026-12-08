@@ -93,14 +93,22 @@
 # @param tls_ca_file
 #   Path to a CA bundle for verifying the upstream certificate.
 #   Defaults to the system CA bundle (/etc/ssl/certs/ca-certificates.crt).
+#   Each kamailio process keeps its own copy of the CA list in shared
+#   memory: with the system bundle (100+ roots) and the default number of
+#   processes, ~47 MB in all.  A file with only the roots the upstream's
+#   certificate chains to needs a fraction of that.
 #
 # @param children
 #   Number of worker processes per UDP socket. Default 4 (2 per CPU core is
 #   typical). Set to 1 to minimise process count and memory use for debugging.
 #
 # @param shm_mem_size
-#   Shared memory pool size in MB. Default 64. Can be reduced to 8-16 on
-#   memory-constrained nodes or for short debug sessions.
+#   Shared memory pool size in MB. Default 128.  It holds every process's
+#   copy of the CA list (see tls_ca_file), so the need grows with children
+#   and the number of listening sockets, and doubles during a tls.reload,
+#   which builds the new TLS contexts while the old ones are still held.
+#   At 64 with the system CA bundle the reload ran out of memory and
+#   failed.  A smaller tls_ca_file allows a smaller pool.
 #
 # @param debug_level
 #   Kamailio debug verbosity (0=emergency .. 9=debug; 2 is suitable for

@@ -91,6 +91,15 @@ another Puppet module:
 | `tls_key_file` | `/etc/kamailio/tls/key.pem`                |
 | `tls_ca_file`  | system CA bundle (`ca-certificates.crt`)   |
 
+Every kamailio process keeps its own copy of the CA list in shared memory:
+with the system bundle and the default number of processes that is ~47 MB in
+all, more with a higher `children`, and a `tls.reload` holds the old and the
+new copies at once, hence the `shm_mem_size` default of 128.  Pointing
+`tls_ca_file` at a file with only the roots the upstream's certificate chains
+to saves most of that.  Keep roots rather than intermediates, which the CAs
+rotate often.  Roots change too, more rarely: review the file whenever the
+upstream changes CA, or kamailio rejects the upstream.
+
 kamailio reads the certificate at startup.  With `ctl_enabled` (the default)
 a change to `tls.cfg` runs `kamcmd tls.reload` instead of restarting
 kamailio: new connections get the new configuration and certificate, and
@@ -176,6 +185,7 @@ everything behind it.  The module accepts that.
 | `tls_cert_file`   | `/etc/kamailio/tls/cert.pem`     | TLS certificate PEM path |
 | `tls_key_file`    | `/etc/kamailio/tls/key.pem`      | TLS private key PEM path |
 | `tls_ca_file`     | `undef` (system bundle)          | CA bundle for verifying the upstream certificate |
+| `shm_mem_size`    | `128`                            | kamailio's shared memory pool in MB; holds a copy of the CA list per process, twice during a `tls.reload`; raise it with `children` (see TLS certificates) |
 | `debug_level`     | `2`                              | Kamailio verbosity (0=emergency … 9=debug; 5+ for troubleshooting) |
 | `log_facility`    | `LOG_LOCAL0`                     | Syslog facility |
 | `http_port`       | `8080`                           | Port for `/health`, `/ready`, `/metrics` |

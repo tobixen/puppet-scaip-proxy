@@ -1,5 +1,13 @@
 # Changelog
 
+## [Unreleased]
+
+* The default `shm_mem_size` is now 128 MB instead of 64: with the system CA
+  bundle, a `tls.reload` ran out of shared memory and failed, leaving the old
+  certificate in use.  An explicit `shm_mem_size` of 64 or less has the same
+  problem; the README says how a smaller `tls_ca_file` saves memory.
+  Changing the value restarts kamailio
+
 ## [0.2.0] - 2026-11-17
 
 This is the first version that actually works.  I do not deem it important to list up all the changes since the repository was empty - refer to the README to see what the project is supposed to do.

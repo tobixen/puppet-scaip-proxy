@@ -36,6 +36,10 @@ describe 'scaip_proxy' do
         it { is_expected.to contain_file('/etc/default/kamailio').with_ensure('file') }
         it { is_expected.to contain_file('/etc/kamailio/tls').with_ensure('directory') }
 
+        # A tls.reload builds the new TLS contexts, CA list included, while
+        # the old ones are still held; 64 MB ran dry with the system CA bundle.
+        it { is_expected.to contain_file('/etc/default/kamailio').with_content(%r{^SHM_MEMORY=128$}) }
+
         # Service
         it { is_expected.to contain_service('kamailio').with_ensure('running') }
         it { is_expected.to contain_service('kamailio').with_enable(true) }

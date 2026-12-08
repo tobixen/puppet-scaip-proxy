@@ -40,7 +40,7 @@ class scaip_proxy::params {
   $tls_ca_file   = undef
 
   $children     = 4
-  $shm_mem_size = 64
+  $shm_mem_size = 128
   $debug_level  = 2
   $log_facility = 'LOG_LOCAL0'
 
