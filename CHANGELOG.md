@@ -1,12 +1,12 @@
 # Changelog
 
-## [Unreleased]
+## [0.2.1] - 2026-12-09
 
 * The default `shm_mem_size` is now 128 MB instead of 64: with the system CA
   bundle, a `tls.reload` ran out of shared memory and failed, leaving the old
   certificate in use.  An explicit `shm_mem_size` of 64 or less has the same
   problem; the README says how a smaller `tls_ca_file` saves memory.
-  Changing the value restarts kamailio
+  Upgrading, or changing the value, restarts kamailio
 * With `tls_ca_file` set, the server side no longer loads the CA list: it
   verifies no client certificates, and the copy cost shared memory in every
   kamailio process.  Picked up by a `tls.reload`
