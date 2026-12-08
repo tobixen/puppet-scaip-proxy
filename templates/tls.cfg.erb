@@ -11,9 +11,8 @@ verify_certificate = no
 require_certificate = no
 certificate = <%= @tls_cert_file %>
 private_key = <%= @tls_key_file %>
-<%- if @tls_ca_file -%>
-ca_list = <%= @tls_ca_file %>
-<%- end -%>
+# No ca_list: client certificates are not verified, and every kamailio
+# process would keep its own copy of the list in shared memory.
 
 [client:default]
 method = TLSv1.2+

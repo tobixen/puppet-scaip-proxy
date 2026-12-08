@@ -7,6 +7,9 @@
   certificate in use.  An explicit `shm_mem_size` of 64 or less has the same
   problem; the README says how a smaller `tls_ca_file` saves memory.
   Changing the value restarts kamailio
+* With `tls_ca_file` set, the server side no longer loads the CA list: it
+  verifies no client certificates, and the copy cost shared memory in every
+  kamailio process.  Picked up by a `tls.reload`
 
 ## [0.2.0] - 2026-11-17
 

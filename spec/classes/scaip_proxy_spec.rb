@@ -63,6 +63,26 @@ describe 'scaip_proxy' do
         end
       end
 
+      # Each kamailio process keeps its own copy of every domain's CA list in
+      # shm.  The server domain verifies no client certificate, so a CA list
+      # there is memory spent on nothing.
+      context 'with tls_ca_file' do
+        let(:params) { { upstream_host: 'sip.example.com', tls_ca_file: '/etc/kamailio/tls/ca.pem' } }
+
+        def tls_section(name)
+          content = catalogue.resource('file', '/etc/kamailio/tls.cfg')[:content]
+          content.split(%r{^(?=\[)}).find { |s| s.start_with?("[#{name}]") }
+        end
+
+        it 'verifies the upstream against it' do
+          expect(tls_section('client:default')).to match(%r{^ca_list = /etc/kamailio/tls/ca\.pem$})
+        end
+
+        it 'loads no CA list for the server domain' do
+          expect(tls_section('server:default')).not_to match(%r{^ca_list})
+        end
+      end
+
       context 'with manage_repo => false' do
         let(:params) { { upstream_host: 'sip.example.com', manage_repo: false } }
 
