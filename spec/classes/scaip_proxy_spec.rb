@@ -473,9 +473,50 @@ describe 'scaip_proxy' do
             .without_content(%r{(?:\$rb|\$var\(body\)) =~})
         end
 
-        it 'never puts the body itself in a log line' do
-          is_expected.to contain_file('/etc/kamailio/kamailio.cfg')
-            .without_content(%r{xlog\([^\n]*(?:\$rb\b|\$\(rb[\{)]|\$var\(body\))})
+        # Each log call is read up to its closing parenthesis, strings and
+        # nested parentheses included, so a call split over several lines
+        # (kamailio joins adjacent string literals) is checked whole.  A
+        # character scan rather than one regex over the file: a regex that
+        # spans lines backtracks badly on older Ruby.  The device branch's
+        # multi-line xlog is rendered only with upstream_addresses.
+        [{}, { upstream_addresses: ['203.0.113.1'] }].each do |extra|
+          context "with #{extra.empty? ? 'no other parameters' : extra.keys.join(', ')}" do
+            let(:params) { { upstream_host: 'sip.example.com' }.merge(extra) }
+
+            it 'never puts the body itself in a log line' do
+              log_call = %r{\b(?:xlog[lm]?|xinfo|xnotice|xwarn|xerr|xdbgl?|xalert|xcrit|xbug|log)\s*\(}
+              body_ref = %r{\$\(?(?:rb|mbu?)\b|\$\(?msg\(|\$\(?var\(body\)}
+              content = catalogue.resource('File', '/etc/kamailio/kamailio.cfg')[:content]
+              calls = []
+              pos = 0
+              while (m = log_call.match(content, pos))
+                i = m.end(0)
+                depth = 1
+                quote = nil
+                while i < content.length && depth.positive?
+                  c = content[i]
+                  if quote
+                    i += 1 if c == '\\'
+                    quote = nil if c == quote
+                  elsif ['"', "'"].include?(c)
+                    quote = c
+                  elsif c == '('
+                    depth += 1
+                  elsif c == ')'
+                    depth -= 1
+                  end
+                  i += 1
+                end
+                calls << content[m.begin(0)...i]
+                pos = m.end(0)
+              end
+              expect(calls).not_to be_empty
+              expect(calls.grep(body_ref)).to be_empty
+              if extra.key?(:upstream_addresses)
+                expect(calls.grep(%r{no connection alias.*cannot reach device}m)).not_to be_empty
+              end
+            end
+          end
         end
 
         # kamailio's regexes do not cross a newline: on a multi-line body
