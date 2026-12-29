@@ -137,10 +137,9 @@ connection counts included, to anyone who reaches the port: bind it to
 Serving these requires the core parameter `tcp_accept_no_cl=yes`, which the
 generated config sets.  Without it, kamailio discards any TCP message that has
 no `Content-Length` header — which is every ordinary HTTP `GET` — and closes
-the connection, so all three paths answer an empty reply.  It can in principle
-be changed at runtime (`kamcmd cfg.set_now_int tcp accept_no_cl 1`, with
-`ctl_enabled`), but the module does not do that: changing it rewrites
-`kamailio.cfg`, which means a kamailio restart.
+the connection, so all three paths answer an empty reply.  Kamailio can
+change it at runtime only with its `cfg_rpc` module, which is not loaded, so
+changing it rewrites `kamailio.cfg`, which means a kamailio restart.
 
 `http_reply_parse=yes`, often suggested alongside it, is not set: the three
 endpoints answer without it and nothing is logged, and it would make the core
