@@ -111,8 +111,10 @@
 #   failed.  A smaller tls_ca_file allows a smaller pool.
 #
 # @param debug_level
-#   Kamailio debug verbosity (0=emergency .. 9=debug; 2 is suitable for
-#   production, 5+ for troubleshooting).
+#   Kamailio debug verbosity (-1=error, 0=warning, 1=notice, 2=info,
+#   3=debug).  2 is suitable for production.  3 and up is for
+#   troubleshooting only: it logs whole messages, the subscriber's number
+#   included.
 #
 # @param log_facility
 #   Syslog facility for Kamailio log output.

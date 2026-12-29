@@ -484,6 +484,7 @@ describe 'scaip_proxy' do
             let(:params) { { upstream_host: 'sip.example.com' }.merge(extra) }
 
             it 'never puts the body itself in a log line' do
+              # every function of the xlog module (6.0), and the core's log()
               log_call = %r{\b(?:xlog[lm]?|xinfo|xnotice|xwarn|xerr|xdbgl?|xalert|xcrit|xbug|log)\s*\(}
               body_ref = %r{\$\(?(?:rb|mbu?)\b|\$\(?msg\(|\$\(?var\(body\)}
               content = catalogue.resource('File', '/etc/kamailio/kamailio.cfg')[:content]
@@ -516,6 +517,29 @@ describe 'scaip_proxy' do
                 expect(calls.grep(%r{no connection alias.*cannot reach device}m)).not_to be_empty
               end
             end
+          end
+        end
+
+        # A module can copy the body without any log call: siptrace sends whole
+        # messages to a database or over the network, sipdump writes them to
+        # files in /tmp and msilo stores MESSAGE bodies in a database.  So
+        # only modules checked for that (kamailio 6.0 source) may be loaded.
+        # Before adding one here, check that it keeps the body to itself.
+        it 'loads only modules that do not store or send the body elsewhere' do
+          checked = %w[tm sl rr pv maxfwd textops siputils xlog sanity nathelper tls xhttp ctl xhttp_prom]
+          # The template too: a branch of it may not be rendered here.
+          template = File.read(File.expand_path('../../templates/kamailio.cfg.erb', __dir__))
+          rendered = catalogue.resource('File', '/etc/kamailio/kamailio.cfg')[:content]
+          [template, rendered].each do |content|
+            # Nothing but a whole plain line may load a module: kamailio also
+            # takes several on a line, the name on the next one, and comments
+            # in between.  So the word is not allowed in comments either.
+            lines = content.lines(chomp: true).grep(%r{loadmodule}i)
+            expect(lines).not_to be_empty
+            expect(lines - checked.map { |m| %(loadmodule "#{m}.so") }).to be_empty
+            # these could load a module, or change a name, unseen
+            expect(content).not_to match(%r{(?:include|import)_file}i)
+            expect(content).not_to match(%r{(?:#!|!!)(?!KAMAILIO$)\w})
           end
         end
 

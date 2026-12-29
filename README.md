@@ -147,7 +147,9 @@ endpoints answer without it and nothing is logged, and it would make the core
 parser accept an HTTP status line in any message, on the SIP listeners too.
 Revisit this if a module that parses outgoing messages (`siptrace`, `topoh`)
 or an `onsend_route` is added: those are what log an error on each
-xhttp reply.
+xhttp reply.  `siptrace` is ruled out anyway: it copies whole messages, the
+subscriber's number included, to a database or over the network (see "What
+can log the subscriber's number").
 
 `tcp_accept_no_cl` is not limited to the HTTP port: it relaxes the
 `Content-Length` requirement on every TCP and TLS listener, SIP included.  A
@@ -186,7 +188,7 @@ everything behind it.  The module accepts that.
 | `tls_key_file`    | `/etc/kamailio/tls/key.pem`      | TLS private key PEM path |
 | `tls_ca_file`     | `undef` (system bundle)          | CA bundle for verifying the upstream certificate |
 | `shm_mem_size`    | `128`                            | kamailio's shared memory pool in MB; holds a copy of the CA list per process, twice during a `tls.reload`; raise it with `children` (see TLS certificates) |
-| `debug_level`     | `2`                              | Kamailio verbosity (0=emergency … 9=debug; 5+ for troubleshooting) |
+| `debug_level`     | `2`                              | Kamailio verbosity (-1=error, 0=warning, 1=notice, 2=info, 3=debug); 3 and up logs message bodies, see "What can log the subscriber's number" |
 | `log_facility`    | `LOG_LOCAL0`                     | Syslog facility |
 | `http_port`       | `8080`                           | Port for `/health`, `/ready`, `/metrics` |
 | `http_listen_address` | `listen_address`             | IPv4 address for `/health`, `/ready`, `/metrics`; `127.0.0.1` keeps them off a routed address |
@@ -198,6 +200,22 @@ everything behind it.  The module accepts that.
 | `extra_packages`  | `[]`                             | Additional `kamailio-*` packages to install |
 
 ## Limitations and known caveats
+
+### What can log the subscriber's number
+
+The SCAIP body holds the subscriber's number.  The module's own log lines
+never include it, and the modules it loads do not store messages or send
+copies of them.  kamailio itself still logs it in two cases:
+
+- With `debug_level` 3 or higher, whole messages are logged.  Go back to 2
+  after troubleshooting and remove the logs.
+- At any level from -1 up, the default included, a message kamailio cannot
+  parse (a broken first line or `Via`, say) is logged whole as an error.
+
+Do not load `siptrace` (writes whole messages to a database or sends them
+over the network) or `sipdump` (writes them to files, in `/tmp` by default).
+`topoh` has no such output, though its debug messages can hold a whole
+message.
 
 ### NAT keepalives not implemented
 

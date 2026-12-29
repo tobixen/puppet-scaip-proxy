@@ -1,5 +1,11 @@
 # Changelog
 
+## [Unreleased]
+
+* The README says when kamailio itself logs the subscriber's number: with
+  `debug_level` 3 or higher, and for messages it cannot parse.  The documented
+  scale of `debug_level` was wrong; debug is 3, not 9
+
 ## [0.2.1] - 2026-12-09
 
 * The default `shm_mem_size` is now 128 MB instead of 64: with the system CA
